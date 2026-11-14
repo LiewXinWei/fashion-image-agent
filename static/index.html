@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Agent Studio</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500;600&family=Jost:wght@400;500;600&display=swap">
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div class="brand">AGENT <span>STUDIO</span></div>
+    <nav id="nav" hidden>
+      <a href="#studio" data-view="studio">Image Studio</a>
+      <a href="#history" data-view="history">My History</a>
+      <a href="#admin" data-view="admin" id="nav-admin" hidden>Admin</a>
+    </nav>
+    <div class="who" id="who" hidden>
+      <span id="who-email"></span>
+      <button class="link" id="btn-password">Password</button>
+      <button class="link" id="btn-logout">Sign out</button>
+    </div>
+  </header>
+  <div class="rule"></div>
+
+  <!-- AUTH -->
+  <section id="view-auth" class="view" hidden>
+    <div class="auth">
+      <h1>Welcome.</h1>
+      <p class="sub">Sign in with your email to create imagery and keep your work.</p>
+      <div class="tabs">
+        <button class="tab active" data-auth="login">Sign in</button>
+        <button class="tab" data-auth="register" id="tab-register">Create account</button>
+      </div>
+      <form id="form-auth" class="card">
+        <label>Email<input type="email" name="email" autocomplete="email" required maxlength="254"></label>
+        <label>Password<input type="password" name="password" autocomplete="current-password" required minlength="1"></label>
+        <label id="confirm-row" hidden>Confirm password<input type="password" name="confirm" autocomplete="new-password"></label>
+        <p class="hint" id="pw-hint" hidden>At least 12 characters.</p>
+        <button class="primary" type="submit" id="auth-submit">Sign in</button>
+        <p class="error" id="auth-error"></p>
+      </form>
+    </div>
+  </section>
+
+  <!-- STUDIO -->
+  <section id="view-studio" class="view" hidden>
+    <h1>Create with intention.</h1>
+    <p class="sub">Describe the image, add reference photos, refine locally with Qwen, then generate with Gemini.</p>
+
+    <div class="grid">
+      <div>
+        <div class="kicker">01 / Creative brief</div>
+        <h3>Your vision</h3>
+        <form id="form-brief">
+          <label>Describe the image you want *
+            <textarea name="prompt" rows="6" maxlength="4000" required
+              placeholder="A model wearing a beige blazer in a modern cafe..."></textarea>
+          </label>
+
+          <details open class="card">
+            <summary>Optional creative direction</summary>
+            <div class="two">
+              <label>Location / Setting<input name="location" maxlength="120"></label>
+              <label>Model description<input name="model_notes" maxlength="150"></label>
+              <label>Mood / Aesthetic<input name="mood" maxlength="120"></label>
+              <label>Pose / Action<input name="pose" maxlength="120"></label>
+              <label>Aspect ratio
+                <select name="aspect_ratio">
+                  <option value="">Unspecified</option>
+                  <option value="1:1">1:1 (Square)</option>
+                  <option value="4:5">4:5 (Portrait)</option>
+                  <option value="3:4">3:4 (Portrait)</option>
+                  <option value="9:16">9:16 (Vertical)</option>
+                  <option value="16:9">16:9 (Landscape)</option>
+                </select>
+              </label>
+              <label>Lighting<input name="lighting" maxlength="120"></label>
+            </div>
+            <label>Clothing requirements<textarea name="clothing_requirements" rows="2" maxlength="500"></textarea></label>
+            <label>Things to avoid<input name="avoid" maxlength="250"></label>
+          </details>
+
+          <label class="check"><input type="checkbox" name="refine" checked> Refine with Qwen (local)</label>
+          <button class="primary" type="submit" id="brief-submit">Save &amp; refine brief</button>
+          <p class="error" id="brief-error"></p>
+        </form>
+
+        <div class="kicker">02 / Refined direction</div>
+        <h3>Refined prompt</h3>
+        <div id="refined-empty" class="placeholder small">Refine a brief, or open one from My History.</div>
+        <div id="refined-box" hidden>
+          <p class="warn" id="refine-warning" hidden></p>
+          <textarea id="refined" rows="9" maxlength="4000"></textarea>
+          <div class="row">
+            <button id="btn-save-edit">Save edited prompt</button>
+            <button id="btn-copy">Copy</button>
+          </div>
+          <p class="ok" id="edit-status"></p>
+        </div>
+      </div>
+
+      <div>
+        <div class="kicker">03 / Image Studio</div>
+        <h3>Generated imagery</h3>
+        <div id="gen-empty" class="placeholder"><span class="drop-icon">✧</span><strong>No active brief.</strong><span>Refine a prompt to begin.</span></div>
+        <div id="gen-box" hidden>
+          <div class="refs-view" id="active-refs"></div>
+          <div class="row">
+            <label class="inline">Aspect
+              <select id="gen-aspect">
+                <option value="1:1">1:1</option><option value="4:5">4:5</option><option value="3:4">3:4</option>
+                <option value="9:16">9:16</option><option value="16:9">16:9</option>
+              </select>
+            </label>
+            <label class="check" id="use-refs-row"><input type="checkbox" id="use-refs" checked> Send reference images</label>
+          </div>
+          <p class="status">Generation uses the Gemini API (<span id="model-name"></span>) and may use paid quota. Files are saved on this server.</p>
+          <label class="check"><input type="checkbox" id="confirm-paid"> I understand Generate may use paid API quota.</label>
+          <button class="primary" id="btn-generate" disabled>Generate image</button>
+          <p class="error" id="gen-error"></p>
+          <div id="gen-results"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- HISTORY -->
+  <section id="view-history" class="view" hidden>
+    <h1>Your saved work.</h1>
+    <p class="sub">Every brief, reference image and generated image you've made.</p>
+    <div class="toolbar">
+      <input type="search" id="history-q" placeholder="Search prompts…">
+    </div>
+    <div id="history-list" class="list"></div>
+    <button id="history-more" class="more" hidden>Load more</button>
+  </section>
+
+  <!-- ADMIN -->
+  <section id="view-admin" class="view" hidden>
+    <h1>Admin overview.</h1>
+    <p class="sub">Read-only view of every user's prompts and outputs.</p>
+    <div class="stats" id="admin-stats"></div>
+    <details class="card">
+      <summary>Accounts</summary>
+      <div class="table-wrap"><table id="admin-users"></table></div>
+    </details>
+    <div class="toolbar">
+      <select id="admin-user"><option value="">All users</option></select>
+      <input type="search" id="admin-q" placeholder="Search prompts or email…">
+    </div>
+    <div id="admin-list" class="list"></div>
+    <button id="admin-more" class="more" hidden>Load more</button>
+  </section>
+
+  <div class="rule"></div>
+  <footer class="muted">Agent Studio · Local accounts + SQLite · Qwen + Gemini</footer>
+</div>
+
+<!-- Image viewer -->
+<dialog id="viewer"><img id="viewer-img" alt=""><div class="row"><a id="viewer-dl" class="btn">Download</a><button id="viewer-close">Close</button></div></dialog>
+
+<!-- Password dialog -->
+<dialog id="pw-dialog">
+  <form id="form-pw" method="dialog">
+    <h3>Change password</h3>
+    <label>Current password<input type="password" name="current" required autocomplete="current-password"></label>
+    <label>New password (12+)<input type="password" name="new" required minlength="12" autocomplete="new-password"></label>
+    <div class="row"><button class="primary" value="save">Save</button><button value="cancel" formnovalidate>Cancel</button></div>
+    <p class="error" id="pw-error"></p>
+  </form>
+</dialog>
+
+<script src="/static/app.js"></script>
+</body>
+</html>
