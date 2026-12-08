@@ -1,0 +1,42 @@
+# Publishes the frontend/ folder to GitHub Pages on every push to main.
+# One-time setup:
+#   1. Repo Settings > Pages > Source: "GitHub Actions"
+#   2. Repo Settings > Secrets and variables > Actions > Variables tab > New variable
+#        Name: API_URL   Value: https://your-api-address   (no trailing slash)
+name: Deploy frontend to GitHub Pages
+
+on:
+  push:
+    branches: [main]
+    paths: ["frontend/**", ".github/workflows/pages.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Point the frontend at the API
+        env:
+          API_URL: ${{ vars.API_URL }}
+        run: |
+          printf 'window.STUDIO_API_URL = %s;\n' "$(jq -Rn --arg u "$API_URL" '$u')" > frontend/config.js
+          cat frontend/config.js
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: frontend
+      - id: deployment
+        uses: actions/deploy-pages@v4

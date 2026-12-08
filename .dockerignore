@@ -1,0 +1,7 @@
+backend/.env
+backend/data
+backend/tests
+**/__pycache__
+.git
+.github
+*.zip

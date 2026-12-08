@@ -1,0 +1,15 @@
+# /etc/systemd/system/agent-studio.service
+# sudo systemctl daemon-reload && sudo systemctl enable --now agent-studio
+[Unit]
+Description=Agent Studio API
+After=network.target
+
+[Service]
+User=studio
+WorkingDirectory=/opt/agent-studio/backend
+ExecStart=/opt/agent-studio/.venv/bin/uvicorn app.main:app --host 127.0.0.1 --port 8000 --proxy-headers
+Restart=on-failure
+NoNewPrivileges=true
+
+[Install]
+WantedBy=multi-user.target
